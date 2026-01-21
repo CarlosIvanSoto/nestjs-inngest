@@ -1,4 +1,4 @@
-# nestjs-inngest
+# inngest-nestjs
 
 A modern, type-safe NestJS integration for [Inngest](https://www.inngest.com/). This library provides a seamless way to define, discover, and serve Inngest functions within your NestJS application using decorators and automatic middleware configuration.
 
@@ -12,7 +12,7 @@ A modern, type-safe NestJS integration for [Inngest](https://www.inngest.com/). 
 ## Installation
 
 ```bash
-npm install nestjs-inngest
+npm install inngest-nestjs
 ```
 
 ## Quick Start
@@ -23,7 +23,7 @@ Create a file (e.g., `src/inngest/client.ts`) to define your client with schemas
 
 ```typescript
 import { Inngest, EventSchemas } from 'inngest';
-import { createInngestDecorators } from 'nestjs-inngest';
+import { createInngestDecorators } from 'inngest-nestjs';
 
 // 1. Define your event types
 type Events = {
@@ -47,7 +47,7 @@ In your `AppModule`, import `InngestModule` and provide the client.
 
 ```typescript
 import { Module } from '@nestjs/common';
-import { InngestModule } from 'nestjs-inngest';
+import { InngestModule } from 'inngest-nestjs';
 import { inngest } from './inngest/client';
 
 @Module({
@@ -92,7 +92,7 @@ Inject the client elsewhere in your application to send events.
 
 ```typescript
 import { Injectable, Inject } from '@nestjs/common';
-import { INNGEST_CLIENT } from 'nestjs-inngest';
+import { INNGEST_CLIENT } from 'inngest-nestjs';
 import { Inngest } from 'inngest';
 
 @Injectable()

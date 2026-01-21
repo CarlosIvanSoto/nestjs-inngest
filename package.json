@@ -1,20 +1,11 @@
 {
-  "name": "nestjs-inngest",
+  "name": "inngest-nestjs",
   "version": "1.0.0",
   "description": "NestJS integration library for Inngest with decorators and type-safe helpers",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsup",
-    "build:watch": "tsc --watch",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
-    "test:unit": "jest --testPathPattern=unit",
-    "test:integration": "jest --testPathPattern=integration",
-    "test:e2e": "jest --testPathPattern=e2e",
-    "lint": "eslint \"{src,test}/**/*.ts\"",
-    "lint:fix": "eslint \"{src,test}/**/*.ts\" --fix",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -30,7 +21,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/CarlosIvanSoto/nestjs-inngest.git"
+    "url": "git+https://github.com/CarlosIvanSoto/nestjs-inngest.git"
   },
   "bugs": {
     "url": "https://github.com/CarlosIvanSoto/nestjs-inngest/issues"
@@ -47,15 +38,11 @@
   "devDependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
-    "@nestjs/testing": "^11.0.0",
-    "@types/jest": "^29.5.12",
     "@types/node": "^20.11.19",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
     "eslint": "^8.56.0",
     "inngest": "^3.49.3",
-    "jest": "^29.7.0",
-    "ts-jest": "^29.1.2",
     "typescript": "^5.3.3",
     "tsup": "^7.2.0"
   },
