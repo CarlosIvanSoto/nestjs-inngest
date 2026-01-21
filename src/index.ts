@@ -1,18 +1,21 @@
 // Module
 export * from './inngest.module';
-export * from './inngest.explorer';
-export * from './inngest.service';
 
 // Decorators
 export * from './decorators/function.decorator';
 export * from './decorators/trigger.decorator';
 
 // Interfaces
-export * from './interfaces/inngest-module-options.interface';
-export * from './interfaces/inngest-function-config.interface';
+export * from './interfaces/module-options.interface';
+export * from './interfaces/function-config.interface';
+export * from './interfaces/trigger-config.interface';
 
 // Types
-export * from './types/context.type';
+export * from './types/handler.type';
+export * from './types/handler-factory';
 
 // Constants
-export * from './constants';
+export * from './inngest.constant';
+
+// Utils
+export * from './utils/create-inngest-decorators';

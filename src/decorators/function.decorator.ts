@@ -1,31 +1,22 @@
-import 'reflect-metadata';
-import { InngestFunctionConfig } from '../interfaces/inngest-function-config.interface';
-import { INNGEST_FUNCTION_METADATA } from '../constants';
+
+import { SetMetadata } from "@nestjs/common";
+import { InngestFunctionConfig } from "../interfaces/function-config.interface";
+import { INNGEST_FUNCTION } from "../inngest.constant";
 
 /**
- * Decorator to mark a method as an Inngest function
- * 
- * @param config - Configuration for the Inngest function
+ * Decorador para definir una función de Inngest con tipado fuerte
  * 
  * @example
  * ```typescript
- * @Injectable()
- * export class UserService {
- *   @Function({ id: 'send-welcome-email', name: 'Send Welcome Email' })
- *   @Trigger({ event: 'user.created' })
- *   async sendWelcomeEmail(ctx: InngestContext<UserCreatedEvent>) {
- *     await ctx.step.run('send-email', async () => {
- *       // Send email logic
- *     });
- *   }
+ * @InngestFunction({ 
+ *   id: 'send-welcome-email',
+ *   retries: 3 
+ * })
+ * async sendWelcomeEmail() {
+ *   // implementation
  * }
  * ```
  */
-export function Function(config: InngestFunctionConfig): MethodDecorator {
-  return (target: any, propertyKey: string | symbol, descriptor: PropertyDescriptor) => {
-    // Store function configuration as metadata
-    Reflect.defineMetadata(INNGEST_FUNCTION_METADATA, config, target, propertyKey);
-
-    return descriptor;
-  };
+export function InngestFunction(config: InngestFunctionConfig): MethodDecorator {
+  return SetMetadata(INNGEST_FUNCTION, config)
 }

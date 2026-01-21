@@ -1,158 +1,76 @@
-import { DynamicModule, Global, Module, Provider, Type } from '@nestjs/common';
-import { DiscoveryModule } from '@nestjs/core';
-import { Inngest } from 'inngest';
-import { INNGEST_CLIENT, INNGEST_MODULE_OPTIONS } from './constants';
-import {
-  InngestModuleAsyncOptions,
-  InngestModuleOptions,
-  InngestOptionsFactory,
-} from './interfaces/inngest-module-options.interface';
-import { InngestExplorer } from './inngest.explorer';
-import { InngestService } from './inngest.service';
+import { DynamicModule, Global, Inject, MiddlewareConsumer, Module, Provider } from '@nestjs/common'
+import { DiscoveryModule, DiscoveryService } from '@golevelup/nestjs-discovery'
+import { Inngest } from 'inngest'
+import { serve } from 'inngest/express'
+import { InngestModuleOptions } from './interfaces/module-options.interface'
+import { INNGEST_CLIENT, INNGEST_FUNCTION, INNGEST_MODULE_OPTIONS, INNGEST_TRIGGER } from './inngest.constant'
 
-/**
- * Global module for Inngest integration
- * Use the .forRoot() or .forRootAsync() pattern to configure
- */
 @Global()
 @Module({})
 export class InngestModule {
-  /**
-   * Configure the Inngest module with synchronous options
-   * 
-   * @param options - Configuration options including the Inngest client
-   * 
-   * @example
-   * ```typescript
-   * import { Inngest } from 'inngest';
-   * 
-   * @Module({
-   *   imports: [
-   *     InngestModule.forRoot({
-   *       inngest: new Inngest({ id: 'my-app' }),
-   *     }),
-   *   ],
-   * })
-   * export class AppModule {}
-   * ```
-   */
-  static forRoot(options: InngestModuleOptions): DynamicModule {
-    const inngestProvider: Provider = {
-      provide: INNGEST_CLIENT,
-      useValue: options.inngest,
-    };
+  constructor(
+    @Inject(DiscoveryService) private readonly discover: DiscoveryService,
+    @Inject(INNGEST_CLIENT) private readonly inngest: Inngest,
+    @Inject(INNGEST_MODULE_OPTIONS) private readonly options: Omit<InngestModuleOptions, 'client'>,
+  ) { }
 
+  static forRoot({ client, ...options }: InngestModuleOptions): DynamicModule {
+    const clientProvider: Provider = {
+      provide: INNGEST_CLIENT,
+      useValue: client,
+    }
     const optionsProvider: Provider = {
       provide: INNGEST_MODULE_OPTIONS,
       useValue: options,
-    };
+    }
 
     return {
-      module: InngestModule,
       imports: [DiscoveryModule],
-      providers: [inngestProvider, optionsProvider, InngestExplorer, InngestService],
-      exports: [inngestProvider, InngestExplorer, InngestService],
-    };
-  }
-
-  /**
-   * Configure the Inngest module with asynchronous options
-   * 
-   * @param options - Async configuration options
-   * 
-   * @example Using useFactory
-   * ```typescript
-   * @Module({
-   *   imports: [
-   *     InngestModule.forRootAsync({
-   *       imports: [ConfigModule],
-   *       useFactory: (configService: ConfigService) => ({
-   *         inngest: new Inngest({ 
-   *           id: configService.get('INNGEST_APP_ID'),
-   *           eventKey: configService.get('INNGEST_EVENT_KEY'),
-   *         }),
-   *       }),
-   *       inject: [ConfigService],
-   *     }),
-   *   ],
-   * })
-   * export class AppModule {}
-   * ```
-   * 
-   * @example Using useClass
-   * ```typescript
-   * @Injectable()
-   * class InngestConfigService implements InngestOptionsFactory {
-   *   createInngestOptions(): InngestModuleOptions {
-   *     return {
-   *       inngest: new Inngest({ id: 'my-app' }),
-   *     };
-   *   }
-   * }
-   * 
-   * @Module({
-   *   imports: [
-   *     InngestModule.forRootAsync({
-   *       useClass: InngestConfigService,
-   *     }),
-   *   ],
-   * })
-   * export class AppModule {}
-   * ```
-   */
-  static forRootAsync(options: InngestModuleAsyncOptions): DynamicModule {
-    const asyncProviders = this.createAsyncProviders(options);
-
-    const inngestProvider: Provider = {
-      provide: INNGEST_CLIENT,
-      useFactory: (moduleOptions: InngestModuleOptions) => moduleOptions.inngest,
-      inject: [INNGEST_MODULE_OPTIONS],
-    };
-
-    return {
       module: InngestModule,
-      imports: [...(options.imports || []), DiscoveryModule],
-      providers: [...asyncProviders, inngestProvider, InngestExplorer, InngestService],
-      exports: [inngestProvider, InngestExplorer, InngestService],
-    };
+      providers: [clientProvider, optionsProvider],
+      exports: [],
+      global: true,
+    }
   }
 
-  /**
-   * Create async providers based on the configuration
-   */
-  private static createAsyncProviders(options: InngestModuleAsyncOptions): Provider[] {
-    if (options.useFactory) {
-      return [
-        {
-          provide: INNGEST_MODULE_OPTIONS,
-          useFactory: options.useFactory,
-          inject: options.inject || [],
-        },
-      ];
-    }
+  public async configure(consumer: MiddlewareConsumer) {
+    const [functions, triggers] = await Promise.all([
+      Promise.all([
+        this.discover.controllerMethodsWithMetaAtKey(INNGEST_FUNCTION),
+        this.discover.providerMethodsWithMetaAtKey(INNGEST_FUNCTION),
+      ]),
+      Promise.all([
+        this.discover.controllerMethodsWithMetaAtKey(INNGEST_TRIGGER),
+        this.discover.providerMethodsWithMetaAtKey(INNGEST_TRIGGER),
+      ]),
+    ]);
 
-    const useClass = options.useClass || options.useExisting;
-    if (!useClass) {
-      throw new Error(
-        'Invalid InngestModule async configuration. Must provide useFactory, useClass, or useExisting.',
+    const handlers = functions.flat().map((func) => {
+      const trigger = triggers
+        .flat()
+        .find(
+          (each) =>
+            each.discoveredMethod.handler == func.discoveredMethod.handler,
+        );
+
+      return this.inngest.createFunction(
+        // @ts-ignore
+        func.meta,
+        trigger?.meta,
+        func.discoveredMethod.handler.bind(
+          func.discoveredMethod.parentClass.instance,
+        ),
       );
-    }
+    });
 
-    return [
-      {
-        provide: INNGEST_MODULE_OPTIONS,
-        useFactory: async (optionsFactory: InngestOptionsFactory) =>
-          await optionsFactory.createInngestOptions(),
-        inject: [useClass],
-      },
-      ...(options.useClass
-        ? [
-          {
-            provide: useClass,
-            useClass: useClass,
-          },
-        ]
-        : []),
-    ];
+    consumer
+      .apply(
+        serve({
+          client: this.inngest,
+          functions: handlers,
+        }),
+      )
+      .forRoutes(this.options.path ?? '/api/inngest');
+    console.log(handlers.map(f => f.opts.id))
   }
 }
